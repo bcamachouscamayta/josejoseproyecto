@@ -12,8 +12,18 @@ services:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP:?Definí HOST_IP en el archivo .env}
       EXPO_NO_TELEMETRY: "1"
     volumes:
-      - expo_cache:/root/.expo
+      - expo_cache:/home/node/.expo
       - pastillero_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1536m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   expo_cache:
