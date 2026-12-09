@@ -1,0 +1,1 @@
+- Es normal ver un `curl: (56) Connection reset by peer` en el primer intento de la prueba: Metro todavía está arrancando y el script reintenta cada 3 s hasta que `/status` responde.
