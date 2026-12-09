@@ -1,6 +1,6 @@
 services:
   pastillero:
-    image: ghcr.io/bcamachouscamayta/josejoseproyecto:latest
+    image: ghcr.io/bcamachouscamayta/josejoseproyecto:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
