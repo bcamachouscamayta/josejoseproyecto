@@ -1,0 +1,56 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag a desplegar (ej: sha-2d75c95 o latest)"
+        required: true
+        default: latest
+
+concurrency:
+  group: deploy-pastillero
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Desplegar en la VM
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, linux, pastillero]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Definir tag a desplegar
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "value=$INPUT_TAG" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=sha-${RUN_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Copiar archivos de despliegue
+        run: |
+          mkdir -p /opt/pastillero
+          cp docker-compose.yml /opt/pastillero/docker-compose.yml
+          cp scripts/deploy.sh /opt/pastillero/deploy.sh
+          chmod +x /opt/pastillero/deploy.sh
+
+      - name: Desplegar (con rollback automático)
+        run: /opt/pastillero/deploy.sh "${{ steps.tag.outputs.value }}"
+
+      - name: Verificación posterior
+        run: |
+          docker ps --filter name=pastillero --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+          curl -fsS http://localhost:8085/status && echo
