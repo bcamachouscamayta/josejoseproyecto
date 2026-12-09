@@ -4,12 +4,16 @@ FROM node:${NODE_VERSION}-slim
 ENV EXPO_NO_TELEMETRY=1
 WORKDIR /app
 
+# Carpeta de datos y permisos para el usuario sin privilegios
+RUN mkdir -p /app/data && chown -R node:node /app
+USER node
+
 # Dependencias primero (aprovecha caché de capas)
-COPY app/package*.json ./
+COPY --chown=node:node app/package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 
 # Código de la app
-COPY app/ ./
+COPY --chown=node:node app/ ./
 
 EXPOSE 8085
 
