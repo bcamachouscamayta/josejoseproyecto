@@ -49,4 +49,58 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build de prueba (local)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          load: true
+          tags: pastillero:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Prueba de humo del contenedor
+        run: |
+          docker run -d --name smoke -p 8085:8085 \
+            -e REACT_NATIVE_PACKAGER_HOSTNAME=127.0.0.1 pastillero:test
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8085/status | grep -q running; then
+              echo "Metro respondió OK"
+              docker exec smoke id
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs smoke
+          exit 1
+
+      - name: Login en GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Metadatos y tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+
+      - name: Build y push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
