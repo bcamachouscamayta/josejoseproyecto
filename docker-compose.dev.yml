@@ -1,0 +1,8 @@
+services:
+  pastillero:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./app:/app
+      - /app/node_modules

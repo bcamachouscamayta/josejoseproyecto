@@ -1,0 +1,9 @@
+.git
+.github
+.backup
+.env
+**/node_modules
+**/.expo
+**/dist
+**/web-build
+*.md
