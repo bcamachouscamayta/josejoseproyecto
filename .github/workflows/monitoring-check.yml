@@ -1,0 +1,26 @@
+name: Monitoring check
+
+on:
+  push:
+    paths:
+      - "docker-compose.monitoring.yml"
+      - "monitoring/**"
+  workflow_dispatch:
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validar compose
+        run: docker compose -f docker-compose.monitoring.yml config -q
+        env:
+          GRAFANA_PASSWORD: clave-de-prueba
+
+      - name: Validar config y reglas de Prometheus
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$PWD/monitoring/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml
