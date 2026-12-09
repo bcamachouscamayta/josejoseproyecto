@@ -1,0 +1,34 @@
+groups:
+  - name: vm
+    rules:
+      - alert: InstanciaCaida
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} no responde"
+
+      - alert: CPUAlta
+        expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU de la VM por encima del 85% durante 5 min"
+
+      - alert: DiscoLlenandose
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="tmpfs"}) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disco raíz por encima del 85%"
+
+      - alert: PastilleroCaido
+        expr: absent(container_last_seen{name="pastillero"}) or time() - container_last_seen{name="pastillero"} > 60
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "El contenedor pastillero no está corriendo"
